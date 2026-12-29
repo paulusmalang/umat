@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="assets/icon-64.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2a49">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="login"><div class="lg-art"><img class="rose" src="assets/logo.webp" alt="Logo Lingkungan Santo Paulus Malang">
+<div class="lg-title"><h2>Pendataan Umat</h2><p>Lingkungan Santo Paulus, Malang</p></div></div>
+<div class="lg-form"><form class="lg-box" onsubmit="LM=='masuk'?doLogin():doDaftar();return false">
+<div class="seg"><button type="button" id="m1" class="on" onclick="modeLogin('masuk')">Masuk</button><button type="button" id="m2" onclick="modeLogin('daftar')">Daftar</button></div>
+<h1 id="l_h">Selamat datang</h1><p id="l_p2" style="margin:0 0 6px">Masuk untuk mengelola data umat lingkungan.</p>
+<label>Email</label><input id="l_u" type="email" autocomplete="username" placeholder="nama@email.com">
+<label>Kata sandi</label><input id="l_p" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
+<div style="text-align:right;margin-top:6px"><a href="#" onclick="lupa();return false" style="font-size:13px;color:var(--main)">Lupa kata sandi?</a></div>
+<button class="btn-main" id="l_go">Masuk</button><p id="l_err" style="margin:10px 0 0"></p>
+<div class="or">atau</div><button type="button" class="btn-ghost" id="btnTamu" onclick="doTamu()">Lihat statistik sebagai tamu</button></form></div></div>
+<div class="app"><aside class="side"><div class="brand"><img src="assets/logo-128.webp" alt=""><div><b>St. Paulus</b><small>Lingkungan Malang</small></div></div>
+<nav class="nav"><button class="tab adm on" id="t1" onclick="tab(1)"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 8h6V4h-6z"/></svg><span>Dashboard</span></button><button class="tab adm vw" id="t5" onclick="tab(5)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 010 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/></svg><span>Data umat</span></button><button class="tab adm vw" id="t6" onclick="tab(6)"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span>Data pasangan</span></button><button class="tab" id="t2" onclick="tab(2)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5"/></svg><span>Data keluarga</span></button><button class="tab" id="t7" onclick="tab(7)"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span>Jadwal</span></button><button class="tab adm" id="t8" onclick="tab(8)"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span>Kunjungan</span></button><button class="tab adm" id="t9" onclick="tab(9)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8M4 5v4h4M12 8v4l3 2"/></svg><span>Riwayat</span></button><button class="tab adm" id="t4" onclick="tab(4)"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Impor Excel</span></button><button class="tab adm" id="t3" onclick="tab(3)"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg><span>Akun</span></button></nav><span class="sp1"></span>
+<div class="who" id="me"></div><button class="side-btn" id="btnSandi" onclick="gantiSandi()">Ganti sandi</button><button class="side-btn" onclick="logout()">Keluar</button></aside>
+<div class="content"><div class="top"><div><h1 id="ptitle">Dashboard</h1><div class="sub" id="sum"></div></div>
+<div class="row"><button class="alt adm" id="b_cetak" onclick="window.print()">Cetak laporan</button><button class="alt adm" id="b_xlsx" onclick="xlsxSemua()">Unduh semua (Excel)</button></div></div>
+<div class="tamubar">Mode tamu: hanya untuk melihat. No KK dan tanggal lahir disembunyikan.</div>
+<section id="dash"></section>
+<section id="akun" style="display:none;max-width:1200px;margin:auto;padding:16px"></section>
+<section id="all" style="display:none;max-width:1400px;margin:auto;padding:16px"><div class="card">
+<div class="row sp" style="margin-bottom:12px"><h3 style="margin:0">Data seluruh umat <span id="all_n" style="font-weight:400;color:var(--mute);font-size:14px"></span></h3><div class="row"><div class="seg vt"><button id="av1" class="on" onclick="AV='kartu';PG=0;renderAll()">Kartu</button><button id="av2" onclick="AV='tabel';PG=0;renderAll()">Tabel</button></div><button class="alt adm" onclick="xlsxTampilan()">Unduh tampilan</button></div></div>
+<div id="a_sum" class="pstat"></div>
+<input class="search" id="f_q" placeholder="Cari nama, kepala keluarga, atau alamat" oninput="PG=0;renderAll()"><div id="f_box"></div>
+<div class="tw" id="all_t"></div><div class="row sp" id="all_p" style="margin-top:12px"></div></div></section>
+<section id="pas" style="display:none;max-width:1400px;margin:auto"><div class="card">
+<div class="row sp" style="margin-bottom:12px"><h3 style="margin:0">Data pasangan <span id="p_n" style="font-weight:400;color:var(--mute);font-size:14px"></span></h3><div class="row"><div class="seg vt"><button id="pv1" class="on" onclick="PV='kartu';PP=0;renderPas()">Kartu</button><button id="pv2" onclick="PV='tabel';PP=0;renderPas()">Tabel</button></div><button class="alt adm" onclick="xlsxPas()">Unduh Excel</button></div></div>
+<div id="p_sum" class="pstat"></div>
+<input class="search" id="p_q" placeholder="Cari nama suami, istri, atau alamat" oninput="PP=0;renderPas()">
+<div id="p_box"><select id="p_lama" onchange="PP=0;renderPas()"><option value="">Lama pernikahan: semua</option><option value="0-4">Kurang dari 5 tahun</option><option value="5-10">5-10 tahun</option><option value="11-20">11-20 tahun</option><option value="21-30">21-30 tahun</option><option value="31-200">Lebih dari 30 tahun</option><option value="kosong">Tanpa tanggal pernikahan</option></select>
+<select id="p_bln" onchange="PP=0;renderPas()"><option value="">Bulan pernikahan: semua</option><option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select>
+<div class="sortbar"><select id="p_sort" onchange="PSK=this.value;PSD=1;PP=0;renderPas()"><option value="Suami">Urutkan: Suami</option><option value="Istri">Urutkan: Istri</option><option value="Tgl Pernikahan">Urutkan: Tgl pernikahan</option><option value="Lama">Urutkan: Lama (th)</option><option value="Usia Suami">Urutkan: Usia suami</option><option value="Usia Istri">Urutkan: Usia istri</option><option value="Alamat">Urutkan: Alamat</option><option value="Telepon">Urutkan: Telepon</option></select><button type="button" class="alt" id="p_dir" onclick="PSD=-PSD;PP=0;renderPas()" aria-label="Balik urutan">▲</button></div></div>
+<div class="tw" id="p_t"></div><div class="row sp" id="p_p" style="margin-top:12px"></div><p id="p_note" style="color:var(--mute);font-size:13px;margin:10px 0 0"></p></div></section>
+<section id="jad" style="display:none;max-width:1200px;margin:auto"></section>
+<section id="kun" style="display:none;max-width:1200px;margin:auto"></section>
+<section id="riw" style="display:none;max-width:1400px;margin:auto"></section>
+<section id="imp" style="display:none;max-width:1200px;margin:auto;padding:16px"></section>
+<main id="data" style="display:none">
+  <section class="card">
+    <div class="row sp"><b>Daftar keluarga</b><button class="adm" onclick="formKel()">Tambah keluarga</button></div>
+    <input class="search" id="q" placeholder="Cari nama, alamat, atau No KK" oninput="renderList()" style="margin-top:10px">
+    <div id="kf"></div><div class="list" id="list"></div>
+  </section>
+  <section class="card" id="detail"><div class="empty">Pilih keluarga di sebelah kiri, atau tambah keluarga baru.</div></section>
+</main>
+
+</div></div>
+<dialog id="dKel"><form method="dialog" onsubmit="return false">
+  <h3 style="margin-top:0">Data keluarga</h3>
+  <label>Nama kepala keluarga *</label><input id="k_kepala">
+  <div class="g2"><div><label>No KK</label><input id="k_kk" inputmode="numeric"></div>
+  <div><label>Telepon</label><input id="k_tel" inputmode="tel"></div></div>
+  <label>Alamat</label><input id="k_alamat">
+  <div class="g2"><div><label>Tanggal pernikahan</label><input type="date" id="k_nikah"></div>
+  <div><label>Status rumah</label><select id="k_rumah"><option>Milik sendiri</option><option>Kontrak/Sewa</option><option>Kos</option><option>Menumpang</option></select></div></div>
+  <label>Catatan</label><textarea id="k_cat" rows="2"></textarea>
+  <div class="row" style="margin-top:14px"><button onclick="saveKel()">Simpan</button><button class="alt" onclick="dKel.close()">Batal</button></div>
+</form></dialog>
+
+<dialog id="dAng"><form method="dialog" onsubmit="return false">
+  <h3 style="margin-top:0">Data anggota keluarga</h3>
+  <label>Nama lengkap *</label><input id="a_nama">
+  <div class="g2"><div><label>Hubungan dalam keluarga</label><select id="a_hub"></select></div>
+  <div><label>Jenis kelamin</label><select id="a_jk"><option>Laki-laki</option><option>Perempuan</option></select></div></div>
+  <div class="g2"><div><label>Tanggal lahir</label><input type="date" id="a_lahir"></div>
+  <div><label>Status baptis</label><select id="a_baptis"></select></div></div>
+  <div class="g2"><div><label>Pendidikan terakhir</label><select id="a_pend"></select></div>
+  <div><label>Status pekerjaan</label><select id="a_kerja"></select></div></div>
+  <label>Jenis pekerjaan / instansi / sekolah</label><input id="a_jenis">
+  <div class="g2"><div><label>Komuni pertama</label><select id="a_komuni"></select></div><div><label>Krisma</label><select id="a_krisma"></select></div></div>
+  <label>Status perkawinan</label><select id="a_kawin"></select>
+  <div class="g2"><div><label>Status anggota</label><select id="a_status"><option>Aktif</option><option>Pindah</option><option>Meninggal</option></select></div><div><label>Tanggal pindah / meninggal</label><input type="date" id="a_tglst"></div></div>
+  <label>Pelayanan / kategorial</label><div id="a_pel"></div>
+  <label>Catatan</label><textarea id="a_cat" rows="2"></textarea>
+  <div class="row" style="margin-top:14px"><button onclick="saveAng()">Simpan</button><button class="alt" onclick="dAng.close()">Batal</button></div>
+</form></dialog>
+<dialog id="dUser"><form method="dialog" onsubmit="return false"><h3 style="margin-top:0">Akun pengguna</h3>
+<label>Email</label><input id="u_name" disabled>
+<label>Status</label><select id="u_status"><option value="pending">Menunggu persetujuan</option><option value="aktif">Aktif</option><option value="ditolak">Ditolak / nonaktif</option></select>
+<label>Peran</label><select id="u_role" onchange="$('u_kel').parentNode.style.display=this.value=='umat'?'':'none'"><option value="umat">Umat (hanya data keluarganya)</option><option value="admin">Admin (semua data)</option></select>
+<div><label>Keluarga</label><select id="u_kel"></select></div>
+<div class="row" style="margin-top:14px"><button onclick="saveUser()">Simpan</button><button class="alt" onclick="dUser.close()">Batal</button></div></form></dialog>
+<dialog id="dReset"><form method="dialog" onsubmit="return false"><h3 style="margin-top:0">Buat kata sandi baru</h3>
+<label>Kata sandi baru</label><input id="r_p1" type="password" autocomplete="new-password"><label>Ulangi kata sandi</label><input id="r_p2" type="password" autocomplete="new-password">
+<p id="r_err" style="color:var(--warn);font-size:13px;min-height:18px;margin:8px 0 0"></p>
+<div class="row" style="margin-top:10px"><button onclick="simpanReset()">Simpan</button><button class="alt" onclick="batalReset()">Batal</button></div></form></dialog>
+<dialog id="dJad"><form method="dialog" onsubmit="return false"><h3 style="margin-top:0">Jadwal</h3>
+<label>Jenis</label><select id="j_jenis" onchange="jadUi()"></select>
+<div class="g2"><div><label>Tanggal *</label><input type="date" id="j_tgl"></div><div><label id="j_jamL">Jam</label><input id="j_jam" placeholder="19.00"></div></div>
+<div id="j_kelw"><label>Tuan rumah (keluarga)</label><select id="j_kel"></select></div>
+<div id="j_petw"><label id="j_petL">Petugas</label><input id="j_pet" placeholder="Nama-nama, pisahkan dengan koma"></div>
+<label>Lokasi</label><input id="j_lok"><label>Catatan</label><textarea id="j_cat" rows="2"></textarea>
+<div class="row" style="margin-top:14px"><button onclick="simpanJad()">Simpan</button><button class="alt" onclick="dJad.close()">Batal</button></div></form></dialog>
+<dialog id="dKun"><form method="dialog" onsubmit="return false"><h3 style="margin-top:0">Catatan kunjungan</h3>
+<label>Tanggal *</label><input type="date" id="v_tgl"><label>Keluarga *</label><select id="v_kel"></select>
+<label>Petugas / pengunjung</label><input id="v_pet"><label>Catatan</label><textarea id="v_cat" rows="3"></textarea>
+<div class="row" style="margin-top:14px"><button onclick="simpanKun()">Simpan</button><button class="alt" onclick="dKun.close()">Batal</button></div></form></dialog>
+<div id="msg"></div>
+
+
+<script src="js/app.js"></script>
+<script src="js/riwayat.js"></script>
+<script src="js/data-tools.js"></script>
+<script src="js/jadwal-impor.js"></script>
+<script src="js/backend-sheets.js"></script>
+<script src="js/boot.js"></script>
+<script>window.addEventListener('load',()=>{if(!window.APP_OK){var e=document.getElementById('l_err');if(e)e.textContent='Aplikasi gagal dimuat. Pastikan folder js, css, dan assets ikut terunggah ke GitHub dan internet aktif, lalu muat ulang (Ctrl+F5).'}})</script>
+</body>
+</html>
