@@ -16,6 +16,7 @@ if(SHEETS){
     jadwalList:()=>aman('jadwalList'),kunjList:()=>aman('kunjList'),riwayatList:()=>aman('riwayatList'),
     jadwalSimpan:o=>gs('jadwalSimpan',o),jadwalHapus:id=>gs('jadwalHapus',id),jadwalImpor:rows=>gs('jadwalImpor',rows),
     kunjSimpan:o=>gs('kunjSimpan',o),kunjHapus:id=>gs('kunjHapus',id),rapikan:ops=>gs('rapikan',ops),
+    laguList:()=>gs('laguList'),laguFile:id=>gs('laguFile',id),laguSegarkan:()=>gs('laguSegarkan'),laguTamuAktif:async()=>!!(await gs('laguTamuAktif')),aturLaguTamu:v=>gs('aturLaguTamu',!!v),
     _kelUpd:o=>gs('kelUpd',o),_kelIns:l=>gs('kelIns',l),_angIns:l=>gs('angIns',l)});
   loginErr=e=>e.message;
   call=function(fn,args,ok){API[fn](...args).then(ok).catch(e=>{msg(e.message);if(e.code==='SESI')keluar()})};

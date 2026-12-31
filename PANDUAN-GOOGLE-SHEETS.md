@@ -46,6 +46,38 @@ Mulai dari nol? Buat Google Sheet kosong. Tab dibuat otomatis di Tahap B langkah
 - [ ] Daftar akun uji, setujui di tab **Akun**, masuk: hanya satu keluarga yang terlihat.
 - [ ] Mode tamu: data tampil tanpa No KK dan tanggal lahir.
 
+## Lagu Misa dan setlist (khusus mode Google Sheets)
+
+Menu **Lagu Misa** menampilkan pustaka lagu dari sebuah folder Google Drive, dan jadwal **Tugas Koor** serta **Latihan Koor** bisa diberi daftar lagu (setlist) per misa.
+
+**1. Siapkan folder di Drive**
+- Isi folder: file **PDF** atau **gambar** (JPG, PNG). Format lain diabaikan. File di atas 6 MB juga diabaikan.
+- Satu subfolder = satu bagian misa, misalnya `01 Pembukaan`, `02 Tuhan Kasihanilah`, `03 Komuni`. Awalan angka dipakai untuk mengatur urutan dan tidak ditampilkan.
+- File yang berada langsung di folder utama masuk bagian **Lain-lain**. Subfolder di dalam subfolder ikut bagian tingkat pertamanya.
+- Nomor di awal nama file (misalnya nomor buku nyanyian) tetap ditampilkan sebagai bagian dari judul.
+- Folder **tidak perlu dibagikan** ke siapa pun. Skrip membacanya dengan izin Anda, dan hanya file di dalam folder itu yang bisa dibuka lewat aplikasi.
+
+**2. Hubungkan**
+1. Buka folder di Drive. Alamatnya berbentuk `https://drive.google.com/drive/folders/XXXXXXXX`. Salin bagian `XXXXXXXX`.
+2. Tempel `Code.gs` versi terbaru di Apps Script, lalu isi lagi `APP_URL` dan `FOLDER_LAGU` (isi folder tadi). Menempel kode baru menimpa isian lama, jadi `APP_URL` perlu diisi ulang.
+3. Jalankan fungsi `siapkan` (menambah kolom `Lagu` di tab Jadwal) lalu fungsi `ujiLagu`. Setujui izin akses Drive jika diminta. Lihat hasilnya di **Execution log**, berupa jumlah lagu dan nama bagian.
+4. **Deploy > Manage deployments > pensil > New version > Deploy.**
+5. Unggah `js/lagu.js`, `js/app.js`, `js/backend-sheets.js`, `js/data-tools.js`, `css/app.css`, `index.html`, dan `sw.js` ke GitHub, lalu Ctrl+F5.
+
+**3. Pemakaian**
+- **Lagu Misa:** cari judul atau pilih bagian. Klik lagu untuk membaca. Ada tombol lagu sebelumnya dan berikutnya, A− dan A+ untuk memperbesar, dan layar penuh. Di komputer, tombol panah kiri dan kanan serta Esc juga bekerja.
+- **Setlist:** buka **Jadwal**, pilih Tugas Koor atau Latihan Koor, klik **Tambah jadwal** atau **Ubah**, lalu isi **Daftar lagu**: ketik judul, klik untuk menambah, atur urutan dengan tombol panah, dan hapus dengan tombol silang. Daftar tampil pada kartu jadwal. Klik judul untuk membuka lagu, lalu pindah antar lagu dengan tombol berikutnya.
+- **Daftar lagu di-cache 15 menit.** Setelah mengubah isi folder, admin klik **Segarkan daftar**.
+
+**4. Siapa yang bisa melihat**
+- Admin dan umat yang login: bisa.
+- Tamu: **tidak** (bawaan). Admin dapat menyalakannya lewat saklar **Lagu Misa untuk tamu** di tab Akun. Lirik lagu biasanya berhak cipta, jadi sebaiknya dibatasi untuk umat yang login.
+
+**Catatan teknis**
+- PDF digambar dengan pustaka pdf.js yang dimuat dari internet (cdnjs). Jika gagal dimuat, PDF tampil memakai penampil bawaan browser, atau lewat tombol **Buka PDF di tab baru**. Penampil bawaan di HP Android kadang hanya menampilkan unduhan.
+- Setelah dibuka, lagu disimpan sementara di memori browser, jadi membuka ulang atau pindah ke lagu berikut lebih cepat. Lagu berikut dimuat lebih dulu di latar belakang.
+- Menu ini tidak muncul di mode Supabase.
+
 ## Perawatan
 - **Mengubah `Code.gs`:** setelah edit, **Deploy > Manage deployments > ikon pensil > Version: New version > Deploy**. URL tetap sama.
 - **Cadangan:** Google Sheets menyimpan riwayat versi (**File > Version history**). Tetap unduh **cadangan lengkap** dari menu Impor Excel tiap bulan.
@@ -70,4 +102,4 @@ Mulai dari nol? Buat Google Sheet kosong. Tab dibuat otomatis di Tahap B langkah
 | "Terlalu banyak percobaan" | Tunggu 10 menit. |
 
 ## Pengujian otomatis (opsional, untuk pengembang)
-`tests/mock-server.js` menjalankan `Code.gs` dengan layanan Google tiruan, dan `tests/e2e-sheets.py` menguji alur login, persetujuan, tamu, reset kata sandi, dan impor lewat tampilan. Jalankan `node tests/mock-server.js` di satu terminal, lalu `python3 tests/e2e-sheets.py` (butuh Playwright) di terminal lain.
+`tests/mock-server.js` menjalankan `Code.gs` dengan layanan Google tiruan (termasuk Drive). `tests/e2e-sheets.py` menguji alur login, persetujuan, tamu, reset kata sandi, dan impor, sedangkan `tests/e2e-lagu.py` menguji Lagu Misa dan setlist. Jalankan `node tests/mock-server.js` di satu terminal, lalu `python3 tests/e2e-sheets.py` (butuh Playwright) di terminal lain.

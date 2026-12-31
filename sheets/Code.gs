@@ -6,13 +6,15 @@
 const APP_URL = '';       // Alamat aplikasi di GitHub Pages, mis. 'https://nama.github.io/dataumat/'. WAJIB untuk fitur lupa kata sandi.
 const EMAIL_ADMIN = '';   // Dipakai aturAdmin(): isi, jalankan sekali, lalu KOSONGKAN lagi.
 const SANDI_ADMIN = '';
+const FOLDER_LAGU = '';   // ID folder Google Drive berisi lagu misa (PDF/gambar). Lihat panduan.
+const LAGU_MAKS_MB = 6;   // file lebih besar dari ini tidak ditampilkan
 
 const SKEMA = {
   Keluarga: ['ID', 'No KK', 'Kepala Keluarga', 'Alamat', 'Tgl Pernikahan', 'Telepon', 'Status Rumah', 'Catatan'],
   Anggota: ['ID', 'ID Keluarga', 'Nama', 'Hubungan', 'Jenis Kelamin', 'Tgl Lahir', 'Status Baptis', 'Pendidikan',
     'Status Pekerjaan', 'Jenis Pekerjaan/Instansi', 'Catatan', 'Komuni', 'Krisma', 'Status Perkawinan', 'Pelayanan',
     'Status Anggota', 'Tgl Status'],
-  Jadwal: ['ID', 'Jenis', 'Tanggal', 'Jam', 'ID Keluarga', 'Tuan Rumah', 'Lokasi', 'Petugas', 'Catatan'],
+  Jadwal: ['ID', 'Jenis', 'Tanggal', 'Jam', 'ID Keluarga', 'Tuan Rumah', 'Lokasi', 'Petugas', 'Catatan', 'Lagu'],
   Kunjungan: ['ID', 'Tanggal', 'ID Keluarga', 'Keluarga', 'Petugas', 'Catatan'],
   Pengguna: ['Email', 'Peran', 'Status', 'ID Keluarga', 'Hash', 'Salt', 'Dibuat'],
   Riwayat: ['Waktu', 'Email', 'Tabel', 'Aksi', 'ID Baris', 'Ringkasan', 'Sebelum', 'Sesudah'],
@@ -20,7 +22,7 @@ const SKEMA = {
 };
 const TABEL = { Keluarga: 'keluarga', Anggota: 'anggota', Jadwal: 'jadwal', Kunjungan: 'kunjungan' };
 const JM = [['id', 'ID'], ['jenis', 'Jenis'], ['tanggal', 'Tanggal'], ['jam', 'Jam'], ['id_keluarga', 'ID Keluarga'],
-  ['tuan_rumah', 'Tuan Rumah'], ['lokasi', 'Lokasi'], ['petugas', 'Petugas'], ['catatan', 'Catatan']];
+  ['tuan_rumah', 'Tuan Rumah'], ['lokasi', 'Lokasi'], ['petugas', 'Petugas'], ['catatan', 'Catatan'], ['lagu', 'Lagu']];
 const KM = [['id', 'ID'], ['tanggal', 'Tanggal'], ['id_keluarga', 'ID Keluarga'], ['petugas', 'Petugas'], ['catatan', 'Catatan']];
 const RAPI = { 'Pendidikan': ['Anggota', 'Pendidikan'], 'Status Pekerjaan': ['Anggota', 'Status Pekerjaan'],
   'Hubungan': ['Anggota', 'Hubungan'], 'Jenis Kelamin': ['Anggota', 'Jenis Kelamin'], 'Status Rumah': ['Keluarga', 'Status Rumah'] };
@@ -259,9 +261,55 @@ function rapikan_(ops, u) {
   });
 }
 
+
+/* ---------- Lagu Misa (folder Google Drive) ---------- */
+function namaBagian_(n) { return String(n).replace(/^\s*\d+[\s\-._)]+/, '').trim() || String(n); } // "01 Pembukaan" -> "Pembukaan"
+function judulLagu_(n) { return String(n).replace(/\.[^.]+$/, '').trim(); }       // nomor pada judul (mis. nomor buku) tetap dipertahankan
+function daftarLagu_(segar) {
+  const c = CacheService.getScriptCache();
+  if (!segar) { const v = c.get('lagu_v1'); if (v) return JSON.parse(v); }
+  if (!FOLDER_LAGU) throw kode_('LAGU_CFG', 'Folder lagu belum diatur. Admin perlu mengisi FOLDER_LAGU di Code.gs.');
+  let root;
+  try { root = DriveApp.getFolderById(FOLDER_LAGU); } catch (e) { throw kode_('LAGU_CFG', 'Folder lagu tidak ditemukan atau tidak bisa diakses. Periksa FOLDER_LAGU di Code.gs.'); }
+  const out = [], urut = {};
+  const ambil = (folder, raw) => {
+    const fi = folder.getFiles();
+    while (fi.hasNext()) {
+      const f = fi.next(), m = f.getMimeType();
+      if (m !== 'application/pdf' && m.indexOf('image/') !== 0) continue;
+      if (f.getSize() > LAGU_MAKS_MB * 1048576) continue;
+      const nama = raw ? namaBagian_(raw) : 'Lain-lain';
+      urut[nama] = raw || '\uffff';
+      out.push({ id: f.getId(), judul: judulLagu_(f.getName()), bagian: nama, tipe: m === 'application/pdf' ? 'pdf' : 'img' });
+    }
+    const sub = folder.getFolders();
+    while (sub.hasNext()) { const s = sub.next(); ambil(s, raw || s.getName()); }
+  };
+  ambil(root, '');
+  const cmp = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
+  out.sort((a, b) => cmp(urut[a.bagian], urut[b.bagian]) || cmp(a.judul, b.judul));
+  const bagian = [];
+  out.forEach(x => { if (bagian.indexOf(x.bagian) < 0) bagian.push(x.bagian); });
+  const hasil = { lagu: out, bagian: bagian }, s = JSON.stringify(hasil);
+  if (s.length < 90000) c.put('lagu_v1', s, 900);
+  return hasil;
+}
+function aksesLagu_(u) {
+  if (!u && pengaturan_('lagu_tamu') !== '1') throw kode_('LAGU_TAMU', 'Akses lagu untuk tamu dinonaktifkan. Silakan masuk.');
+}
+function setPengaturan_(k, v) {
+  const s = sh_('Pengaturan'), vals = s.getRange(1, 1, Math.max(s.getLastRow(), 1), 2).getValues(), i = vals.findIndex(r => r[0] === k);
+  if (i < 0) s.appendRow([k, v]); else s.getRange(i + 1, 2).setNumberFormat('@').setValue(v);
+  return true;
+}
+function ujiLagu() { // jalankan sekali dari editor: meminta izin Drive dan menguji folder
+  const r = daftarLagu_(true);
+  Logger.log(r.lagu.length + ' lagu di ' + r.bagian.length + ' bagian: ' + r.bagian.join(', '));
+}
+
 /* ---------- Penghubung aksi ---------- */
-const PUBLIK = { login: 1, daftar: 1, lupa: 1, resetSandi: 1, tamuAktif: 1, dataTamu: 1, jadwalList: 1 };
-const ADMIN = { daftarUser: 1, simpanUser: 1, aturTamu: 1, hapusKeluarga: 1, jadwalSimpan: 1, jadwalHapus: 1, jadwalImpor: 1,
+const PUBLIK = { laguList: 1, laguFile: 1, laguTamuAktif: 1, login: 1, daftar: 1, lupa: 1, resetSandi: 1, tamuAktif: 1, dataTamu: 1, jadwalList: 1 };
+const ADMIN = { laguSegarkan: 1, aturLaguTamu: 1, daftarUser: 1, simpanUser: 1, aturTamu: 1, hapusKeluarga: 1, jadwalSimpan: 1, jadwalHapus: 1, jadwalImpor: 1,
   kunjList: 1, kunjSimpan: 1, kunjHapus: 1, rapikan: 1, riwayatList: 1, kelUpd: 1, kelIns: 1, angIns: 1 };
 
 function route_(a, token, d) {
@@ -350,6 +398,18 @@ function route_(a, token, d) {
     case 'kelUpd': return simpan_('Keluarga', d, u);
     case 'kelIns': return dengan_(() => { tambahBanyak_('Keluarga', d); catat_('keluarga', 'INSERT', '', 'Impor ' + d.length + ' keluarga', null, { jumlah: d.length }, u.email); return d.length; });
     case 'angIns': return dengan_(() => { d.forEach(o => { if (!o['Status Anggota']) o['Status Anggota'] = 'Aktif'; }); tambahBanyak_('Anggota', d); catat_('anggota', 'INSERT', '', 'Impor ' + d.length + ' anggota', null, { jumlah: d.length }, u.email); return d.length; });
+    case 'laguList': aksesLagu_(u); return daftarLagu_(false);
+    case 'laguFile': {
+      aksesLagu_(u);
+      let L = daftarLagu_(false), it = L.lagu.find(x => x.id === d);
+      if (!it) { L = daftarLagu_(true); it = L.lagu.find(x => x.id === d); }
+      if (!it) throw new Error('Lagu tidak ditemukan'); // hanya file di dalam folder lagu yang boleh dibuka
+      const b = DriveApp.getFileById(d).getBlob();
+      return { nama: it.judul, mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+    }
+    case 'laguSegarkan': { const L = daftarLagu_(true); return { jumlah: L.lagu.length, bagian: L.bagian.length }; }
+    case 'laguTamuAktif': return pengaturan_('lagu_tamu') === '1';
+    case 'aturLaguTamu': return dengan_(() => setPengaturan_('lagu_tamu', d ? '1' : '0'));
     case 'rapikan': return rapikan_(d, u);
     case 'riwayatList': {
       const s = sh_('Riwayat'), last = s.getLastRow();

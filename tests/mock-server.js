@@ -5,8 +5,21 @@ const http=require('http'),fs=require('fs'),vm=require('vm'),crypto=require('cry
 const PORT=+process.argv[2]||8787;
 const SRC=fs.readFileSync(path.join(__dirname,'../sheets/Code.gs'),'utf8')
   .replace("const APP_URL = '';","const APP_URL = 'http://localhost:9999/index.html';")
+  .replace("const FOLDER_LAGU = '';","const FOLDER_LAGU = 'ROOT';")
   .replace("const EMAIL_ADMIN = '';","const EMAIL_ADMIN = 'admin@contoh.id';").replace("const SANDI_ADMIN = '';","const SANDI_ADMIN = 'rahasia123';");
 const sb=a=>Array.from(a).map(x=>x>127?x-256:x);
+const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'),PDF=Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
+function drive(){
+  const reg={},F=(id,name,mime,b)=>(reg[id]={getId:()=>id,getName:()=>name,getMimeType:()=>mime,getSize:()=>b.length,getBlob:()=>({getBytes:()=>Array.from(b).map(x=>x>127?x-256:x),getContentType:()=>mime})}),
+    it=a=>{let i=0;return{hasNext:()=>i<a.length,next:()=>a[i++]}},
+    Fo=(id,name,files,subs)=>({getId:()=>id,getName:()=>name,getFiles:()=>it(files),getFolders:()=>it(subs)});
+  const root=Fo('ROOT','Lagu',[F('f_bebas','Lagu Bebas.jpg','image/jpeg',PNG),F('f_txt','catatan.txt','text/plain',Buffer.from('x')),F('f_besar','Terlalu Besar.pdf','application/pdf',Buffer.alloc(7*1048576))],
+    [Fo('d1','02 Tuhan Kasihanilah',[F('f_kyrie','Kyrie Jawa.pdf','application/pdf',PDF)],[]),
+     Fo('d2','01 Pembukaan',[F('f_hari','10 Hari Ini Kita Bernyanyi.pdf','application/pdf',PDF),F('f_mari','2 Mari Bersukacita.png','image/png',PNG)],[]),
+     Fo('d3','03 Komuni',[F('f_roti','Roti Hidup.pdf','application/pdf',PDF)],[Fo('d4','Arsip',[F('f_lama','Lagu Lama.pdf','application/pdf',PDF)],[])])]);
+  F('f_luar','Rahasia Pribadi.pdf','application/pdf',PDF);
+  return {getFolderById:id=>{if(id!=='ROOT')throw new Error('tidak ada');return root},getFileById:id=>{if(!reg[id])throw new Error('tidak ada');return reg[id]}};
+}
 function mk(){
   const sheets={},cache=new Map(),outbox=[];
   const Sheet=name=>{const rows=[];let maxR=1000;const s={name,rows,
@@ -20,11 +33,11 @@ function mk(){
   const sha=b=>sb(crypto.createHash('sha256').update(b).digest());
   const ctx={SpreadsheetApp:{getActiveSpreadsheet:()=>ss},
     Utilities:{getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:'s'},computeDigest:(a,i)=>sha(typeof i==='string'?Buffer.from(i):Buffer.from(i.map(x=>x&255))),
-      newBlob:s=>({getBytes:()=>sb(Buffer.from(s))}),formatDate:d=>new Date(d).toISOString().slice(0,10)},
+      base64Encode:a=>Buffer.from(a.map(x=>x&255)).toString('base64'),newBlob:s=>({getBytes:()=>sb(Buffer.from(s))}),formatDate:d=>new Date(d).toISOString().slice(0,10)},
     CacheService:{getScriptCache:()=>({get:k=>{const v=cache.get(k);return v&&v.e>Date.now()?v.v:null},put:(k,v,t)=>cache.set(k,{v,e:Date.now()+(t||600)*1000}),remove:k=>cache.delete(k)})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({content:s,setMimeType(){return this}})},
-    MailApp:{sendEmail:m=>outbox.push(m)},Session:{getScriptTimeZone:()=>'Asia/Jakarta'},Logger:{log:()=>{}},Date,JSON,Math,Number,String,Object,Array,Error,RegExp};
+    DriveApp:drive(),MailApp:{sendEmail:m=>outbox.push(m)},Session:{getScriptTimeZone:()=>'Asia/Jakarta'},Logger:{log:()=>{}},Date,JSON,Math,Number,String,Object,Array,Error,RegExp};
   vm.createContext(ctx);vm.runInContext(SRC+'\n;this.__api={doPost,doGet,siapkan,aturAdmin};',ctx);
   ctx.__api.siapkan();ctx.__api.aturAdmin();
   return {api:ctx.__api,outbox,sheets};
