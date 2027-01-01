@@ -31,7 +31,7 @@ async function xlsxMigrasi(){if(typeof XLSX==='undefined'){msg('Pustaka Excel ga
   const wb=XLSX.utils.book_new(),add=(n,h,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h].concat(rows)),n),km={};D.keluarga.forEach(k=>km[k.ID]=k['Kepala Keluarga']);
   let U=[];try{U=await API.daftarUser()}catch(e){}
   add('Keluarga',MK.map(x=>x[0]),D.keluarga.map(k=>MK.map(x=>k[x[0]])));add('Anggota',MA.map(x=>x[0]),D.anggota.map(a=>MA.map(x=>a[x[0]])));
-  add('Jadwal',['ID','Jenis','Tanggal','Jam','ID Keluarga','Tuan Rumah','Lokasi','Petugas','Catatan','Lagu'],(D.jadwal||[]).map(j=>[j.id,j.jenis,j.tanggal,j.jam,j.id_keluarga||'',j.tuan_rumah,j.lokasi,j.petugas,j.catatan,'']));
+  add('Jadwal',['ID','Jenis','Tanggal','Jam','ID Keluarga','Tuan Rumah','Lokasi','Petugas','Catatan','Lagu','ID Tugas'],(D.jadwal||[]).map(j=>[j.id,j.jenis,j.tanggal,j.jam,j.id_keluarga||'',j.tuan_rumah,j.lokasi,j.petugas,j.catatan,'','']));
   add('Kunjungan',['ID','Tanggal','ID Keluarga','Keluarga','Petugas','Catatan'],(D.kunj||[]).map(v=>[v.id,v.tanggal,v.id_keluarga,km[v.id_keluarga]||'',v.petugas,v.catatan]));
   add('Pengguna',['Email','Peran','Status','ID Keluarga','Hash','Salt','Dibuat'],U.map(u=>[u.email,u.role,u.status,u.id_keluarga||'','','','']));
   add('Riwayat',['Waktu','Email','Tabel','Aksi','ID Baris','Ringkasan','Sebelum','Sesudah'],[]);add('Pengaturan',['Kunci','Nilai'],[['tamu','1']]);
