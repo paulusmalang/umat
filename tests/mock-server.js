@@ -14,9 +14,13 @@ function drive(){
     it=a=>{let i=0;return{hasNext:()=>i<a.length,next:()=>a[i++]}},
     Fo=(id,name,files,subs)=>({getId:()=>id,getName:()=>name,getFiles:()=>it(files),getFolders:()=>it(subs)});
   const root=Fo('ROOT','Lagu',[F('f_bebas','Lagu Bebas.jpg','image/jpeg',PNG),F('f_txt','catatan.txt','text/plain',Buffer.from('x')),F('f_besar','Terlalu Besar.pdf','application/pdf',Buffer.alloc(7*1048576))],
-    [Fo('d1','02 Tuhan Kasihanilah',[F('f_kyrie','Kyrie Jawa.pdf','application/pdf',PDF)],[]),
-     Fo('d2','01 Pembukaan',[F('f_hari','10 Hari Ini Kita Bernyanyi.pdf','application/pdf',PDF),F('f_mari','2 Mari Bersukacita.png','image/png',PNG)],[]),
-     Fo('d3','03 Komuni',[F('f_roti','Roti Hidup.pdf','application/pdf',PDF)],[Fo('d4','Arsip',[F('f_lama','Lagu Lama.pdf','application/pdf',PDF)],[])])]);
+    [Fo('m1','Lagu Maria',[F('f_ave','Ave Maria.pdf','application/pdf',PDF)],[]),
+     Fo('m2','Lagu Misa',[F('f_salam','Salam Umat.pdf','application/pdf',PDF)],[
+       Fo('d1','02 Tuhan Kasihanilah',[F('f_kyrie','Kyrie Jawa.pdf','application/pdf',PDF)],[]),
+       Fo('d2','01 Pembukaan',[F('f_hari','10 Hari Ini Kita Bernyanyi.pdf','application/pdf',PDF),F('f_mari','2 Mari Bersukacita.png','image/png',PNG)],[]),
+       Fo('d3','03 Komuni',[F('f_roti','Roti Hidup.pdf','application/pdf',PDF)],[
+         Fo('d5','Anak-anak',[F('f_yesus','Yesus Sahabat.png','image/png',PNG)],[]),
+         Fo('d4','Arsip',[],[Fo('d6','Lama',[F('f_lama','Lagu Lama.pdf','application/pdf',PDF)],[])])])])]);
   F('f_luar','Rahasia Pribadi.pdf','application/pdf',PDF);
   return {getFolderById:id=>{if(id!=='ROOT')throw new Error('tidak ada');return root},getFileById:id=>{if(!reg[id])throw new Error('tidak ada');return reg[id]}};
 }
